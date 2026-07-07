@@ -1,0 +1,56 @@
+services:
+  db:
+    platform: linux/amd64
+    image: osmseed-db:v1
+    build:
+      context: ../osm-seed/images/db
+      dockerfile: Dockerfile
+    ports:
+      - "${OSM_DB_PORT:-54320}:5432"
+    volumes:
+      - ../osm-seed/data/db-data-pg17-vietnam:/var/lib/postgresql/data
+    env_file:
+      - ../osm-seed/envs/.env.db
+    restart: unless-stopped
+
+  web:
+    image: osmseed-web:v1
+    build:
+      context: ../osm-seed/images/web
+      dockerfile: Dockerfile
+    ports:
+      - "${OSM_WEB_PORT:-8080}:80"
+    env_file:
+      - ../osm-seed/envs/.env.web
+      - ../osm-seed/envs/.env.db
+    depends_on:
+      - db
+      - memcache
+    restart: unless-stopped
+
+  memcache:
+    image: memcached:latest
+    ports:
+      - "${OSM_MEMCACHE_PORT:-11211}:11211"
+    restart: unless-stopped
+
+  populate-apidb:
+    image: osmseed-populate-apidb:v1
+    build:
+      context: ../osm-seed/images/populate-apidb
+      dockerfile: Dockerfile
+    volumes:
+      - ../osm-seed/data:/mnt/data:ro
+    command: >
+      /bin/bash -c "
+        echo 'Waiting for web migrations before importing Vietnam PBF...';
+        sleep 4m;
+        /start.sh
+      "
+    env_file:
+      - ../osm-seed/envs/.env.db
+      - ../osm-seed/envs/.env.db-utils
+    depends_on:
+      - db
+      - web
+    restart: "no"

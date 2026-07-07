@@ -1,0 +1,4 @@
+interface:
+  display_name: "DB Analyze"
+  short_description: "Clarify, inspect, and analyze project databases"
+  default_prompt: "Use $db-analyze to ask any needed database context questions, then inspect safely and recommend a read-only solution path."
